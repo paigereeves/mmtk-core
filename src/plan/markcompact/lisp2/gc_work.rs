@@ -103,6 +103,7 @@ impl<VM: VMBinding> crate::scheduler::GCWorkContext for Lisp2GCWorkContext<VM> {
     type PlanType = Lisp2<VM>;
     type DefaultTrace = MarkingTrace<VM>;
     type PinningTrace = UnsupportedTrace<VM>;
+    type AuxiliaryTrace = UnsupportedTrace<VM>;
 }
 
 pub struct Lisp2ForwardingGCWorkContext<VM: VMBinding>(std::marker::PhantomData<VM>);
@@ -111,4 +112,5 @@ impl<VM: VMBinding> crate::scheduler::GCWorkContext for Lisp2ForwardingGCWorkCon
     type PlanType = Lisp2<VM>;
     type DefaultTrace = ForwardingTrace<VM>;
     type PinningTrace = UnsupportedTrace<VM>;
+    type AuxiliaryTrace = UnsupportedTrace<VM>;
 }

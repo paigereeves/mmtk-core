@@ -1,6 +1,7 @@
 use atomic::Ordering;
 
 use crate::plan::tracing::{ObjectQueue, OptionObjectQueue};
+use crate::policy::gc_work::TRACE_KIND_AUX;
 use crate::policy::sft::GCWorkerMutRef;
 use crate::policy::sft::SFT;
 use crate::policy::space::{CommonSpace, Space};
@@ -421,7 +422,11 @@ impl<VM: VMBinding> crate::policy::gc_work::PolicyTraceObject<VM> for LargeObjec
         _copy: Option<CopySemantics>,
         _worker: &mut GCWorker<VM>,
     ) -> ObjectReference {
-        self.trace_object(queue, object)
+        if KIND == TRACE_KIND_AUX {
+            self.common.trace_aux(queue, object)
+        } else {
+            self.trace_object(queue, object)
+        }
     }
     fn may_move_objects<const KIND: crate::policy::gc_work::TraceKind>() -> bool {
         false
@@ -440,10 +445,14 @@ impl<VM: VMBinding> LargeObjectSpace<VM> {
         let specs = if rc_enabled {
             vec![
                 *VM::VMObjectModel::LOCAL_LOS_MARK_NURSERY_SPEC,
+                *VM::VMObjectModel::LOCAL_AUX_MARK_BIT_SPEC,
                 MetadataSpec::OnSide(LOS_PAGE_REUSE_COUNT),
             ]
         } else {
-            vec![*VM::VMObjectModel::LOCAL_LOS_MARK_NURSERY_SPEC]
+            vec![
+                *VM::VMObjectModel::LOCAL_LOS_MARK_NURSERY_SPEC,
+                *VM::VMObjectModel::LOCAL_AUX_MARK_BIT_SPEC,
+            ]
         };
         let policy_args =
             args.into_policy_args(false, false, metadata::extract_side_metadata(&specs));
