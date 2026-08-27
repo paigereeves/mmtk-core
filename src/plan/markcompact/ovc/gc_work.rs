@@ -1,6 +1,7 @@
 use super::global::OVC;
 use crate::plan::tracing::{PlanTrace, UnsupportedTrace};
 use crate::policy::compressor::{CompressorSpace, TRACE_KIND_FORWARD_ROOT, TRACE_KIND_MARK};
+#[cfg(feature = "aux_trace")]
 use crate::policy::gc_work::TRACE_KIND_AUX;
 use crate::policy::largeobjectspace::LargeObjectSpace;
 use crate::policy::ovc::{OVCSpace, TRACE_KIND_FORWARD_ROOT, TRACE_KIND_MARK};
@@ -85,7 +86,10 @@ pub type MarkingTrace<VM> = PlanTrace<OVC<VM>, TRACE_KIND_MARK>;
 /// Forwarding trace
 pub type ForwardingTrace<VM> = PlanTrace<OVC<VM>, TRACE_KIND_FORWARD_ROOT>;
 /// Auxiliary trace
+#[cfg(feature = "aux_trace")]
 pub type AuxiliaryTrace<VM> = PlanTrace<OVC<VM>, TRACE_KIND_AUX>;
+#[cfg(not(feature = "aux_trace"))]
+pub type AuxiliaryTrace<VM> = UnsupportedTrace<VM>;
 
 pub struct OVCWorkContext<VM: VMBinding>(std::marker::PhantomData<VM>);
 impl<VM: VMBinding> crate::scheduler::GCWorkContext for OVCWorkContext<VM> {

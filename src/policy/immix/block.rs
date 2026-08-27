@@ -155,6 +155,10 @@ impl Block {
         self.0.is_zero()
     }
 
+    /// Block mark table (side)
+    pub const AUX_MARK_TABLE: SideMetadataSpec =
+        crate::util::metadata::side_metadata::spec_defs::IX_AUX_BLOCK_MARK;
+
     /// Get the chunk containing the block.
     pub fn chunk(&self) -> Chunk {
         Chunk::from_unaligned_address(self.0)
@@ -201,6 +205,11 @@ impl Block {
             }
         })
         .is_ok()
+    }
+
+    pub fn set_aux_state(&self, state: BlockState) {
+        let state = u8::from(state);
+        Self::AUX_MARK_TABLE.store_atomic::<u8>(self.start(), state, Ordering::SeqCst);
     }
 
     // Defrag byte
