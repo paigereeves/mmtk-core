@@ -106,7 +106,7 @@ name = "main"
 harness = false
 
 [features]
-default = ["builtin_env_logger", "log/release_max_level_off", "edge_enqueueing", "perf_aux_closure", "aux_trace", "perf_all_iterations"]
+default = ["builtin_env_logger", "log/release_max_level_off", "edge_enqueueing", "aux_trace"]
 
 # Edge enqueuing only
 edge_enqueueing = []

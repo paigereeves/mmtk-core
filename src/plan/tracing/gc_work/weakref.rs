@@ -48,6 +48,7 @@ impl<T: Trace> GCWork<T::VM> for VMProcessWeakRefs<T> {
 
         #[cfg(feature = "perf_closure")]
         _mmtk.stats.perf_ctrl_disable();
+        _mmtk.print_dist_hist();
     }
 }
 
