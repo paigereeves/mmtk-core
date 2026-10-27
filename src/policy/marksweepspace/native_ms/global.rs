@@ -1,3 +1,7 @@
+use std::sync::{
+    atomic::{AtomicUsize, Ordering},
+    Arc,
+};
 #[cfg(feature = "aux_trace")]
 use crate::policy::gc_work::TRACE_KIND_AUX;
 use crate::{
@@ -13,10 +17,6 @@ use crate::{
         ObjectReference,
     },
     vm::{ActivePlan, VMBinding},
-};
-use std::sync::{
-    atomic::{AtomicUsize, Ordering},
-    Arc,
 };
 
 #[cfg(feature = "vo_bit")]
@@ -288,6 +288,15 @@ impl<VM: VMBinding> crate::policy::gc_work::PolicyTraceObject<VM> for MarkSweepS
 
     fn may_move_objects<const KIND: crate::policy::gc_work::TraceKind>() -> bool {
         false
+    }
+    
+    fn obj_is_marked(&self, obj: ObjectReference) -> bool {
+        CommonSpace::<VM>::obj_is_marked(obj)
+    }
+    
+    #[cfg(feature = "aux_trace")]
+    fn obj_is_aux_marked(&self, obj: ObjectReference) -> bool {
+        CommonSpace::<VM>::obj_is_aux_marked(obj)
     }
 }
 

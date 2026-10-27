@@ -21,7 +21,7 @@ use crate::vm::VMBinding;
 use crate::MMTK;
 use crate::{policy::immix::ImmixSpace, util::opaque_pointer::VMWorkerThread};
 use std::sync::atomic::AtomicBool;
-
+use crate::util::ObjectReference;
 use atomic::Ordering;
 use enum_map::EnumMap;
 

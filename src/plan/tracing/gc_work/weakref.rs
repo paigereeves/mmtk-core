@@ -46,9 +46,12 @@ impl<T: Trace> GCWork<T::VM> for VMProcessWeakRefs<T> {
             return;
         }
 
+        #[cfg(feature = "histogram_real")]
+        if !mmtk.get_plan().is_nursery_gc() {
+            mmtk.print_histograms();
+        }
         #[cfg(feature = "perf_closure")]
-        _mmtk.stats.perf_ctrl_disable();
-        _mmtk.print_dist_hist();
+        mmtk.stats.perf_ctrl_disable();
     }
 }
 
