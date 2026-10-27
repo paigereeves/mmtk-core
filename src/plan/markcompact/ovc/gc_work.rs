@@ -1,6 +1,5 @@
 use super::global::OVC;
 use crate::plan::tracing::{PlanTrace, UnsupportedTrace};
-use crate::policy::compressor::{CompressorSpace, TRACE_KIND_FORWARD_ROOT, TRACE_KIND_MARK};
 #[cfg(feature = "aux_trace")]
 use crate::policy::gc_work::TRACE_KIND_AUX;
 use crate::policy::largeobjectspace::LargeObjectSpace;

@@ -1,5 +1,4 @@
 use crate::plan::tracing::OptionObjectQueue;
-use crate::policy::compressor::forwarding;
 #[cfg(feature = "aux_trace")]
 use crate::policy::gc_work::TRACE_KIND_AUX;
 use crate::policy::gc_work::{TraceKind, TRACE_KIND_TRANSITIVE_PIN};
@@ -312,7 +311,7 @@ impl<VM: VMBinding> OVCSpace<VM> {
         queue: &mut Q,
         object: ObjectReference,
     ) -> ObjectReference {
-        if CompressorSpace::<VM>::aux_mark(object) {
+        if OVCSpace::<VM>::aux_mark(object) {
             queue.enqueue(object);
             self.forwarding.aux_mark_last_word_of_object(object);
         }

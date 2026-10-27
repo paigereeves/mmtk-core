@@ -95,6 +95,7 @@ impl<VM: VMBinding> crate::scheduler::GCWorkContext for LXRGCWorkContext<VM> {
     type PlanType = LXR<VM>;
     type DefaultTrace = UnsupportedTrace<VM>;
     type PinningTrace = UnsupportedTrace<VM>;
+    type AuxiliaryTrace = UnsupportedTrace<VM>;
 
     fn make_roots_work_factory(
         mmtk: &'static MMTK<VM>,
