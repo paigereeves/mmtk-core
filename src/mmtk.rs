@@ -294,12 +294,12 @@ impl<VM: VMBinding> MMTK<VM> {
         let all_slots_histogram = self.all_slots_histogram.lock().unwrap();
         let unmarked_slots_histogram = self.unmarked_slots_histogram.lock().unwrap();
         write!(out, "ALL SLOTS => ").unwrap();
-        for i in 0..(NUM_BUCKETS - 2) {
+        for i in 0..(NUM_BUCKETS - 1) {
             let n = all_slots_histogram[i];
             write!(out, "{i}: {n}, ").unwrap();
         }
         write!(out, "\nUNMARKED SLOTS => ").unwrap();
-        for i in 0..(NUM_BUCKETS - 2) {
+        for i in 0..(NUM_BUCKETS - 1) {
             let n = unmarked_slots_histogram[i];
             write!(out, "{i}: {n}, ").unwrap();
         }
