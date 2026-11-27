@@ -76,7 +76,7 @@ impl<VM: VMBinding, DT: Trace<VM = VM>, PT: Trace<VM = VM>, AT: Trace<VM = VM>>
             ProcessSlots::<DT>::new(slots.clone().into(), WorkBucketStage::Closure),
         );
         #[cfg(feature = "aux_trace")]
-        if self.should_aux_trace(WorkBucketStage::Closure) {
+        if self.should_aux_trace() {
             crate::memory_manager::add_work_packet(
                 self.mmtk,
                 WorkBucketStage::AuxiliaryClosure,
@@ -103,14 +103,6 @@ impl<VM: VMBinding, DT: Trace<VM = VM>, PT: Trace<VM = VM>, AT: Trace<VM = VM>>
             WorkBucketStage::PinningRootsTrace,
             ProcessPinningRoots::<VM, PT, DT>::new(nodes.clone(), WorkBucketStage::Closure),
         );
-        #[cfg(feature = "aux_trace")]
-        if self.should_aux_trace(WorkBucketStage::Closure) {
-            crate::memory_manager::add_work_packet(
-                self.mmtk,
-                WorkBucketStage::AuxiliaryPinningRootsTrace,
-                ProcessPinningRoots::<VM, AT, AT>::new(nodes, WorkBucketStage::AuxiliaryClosure),
-            );
-        }
     }
 
     #[cfg(feature = "non_moving_root")]
@@ -129,17 +121,6 @@ impl<VM: VMBinding, DT: Trace<VM = VM>, PT: Trace<VM = VM>, AT: Trace<VM = VM>>
             WorkBucketStage::TPinningClosure,
             ProcessPinningRoots::<VM, PT, PT>::new(nodes.clone(), WorkBucketStage::TPinningClosure),
         );
-        #[cfg(feature = "aux_trace")]
-        if self.should_aux_trace(WorkBucketStage::TPinningClosure) {
-            crate::memory_manager::add_work_packet(
-                self.mmtk,
-                WorkBucketStage::AuxiliaryTPinningClosure,
-                ProcessPinningRoots::<VM, AT, AT>::new(
-                    nodes,
-                    WorkBucketStage::AuxiliaryTPinningClosure,
-                ),
-            );
-        }
     }
 }
 
@@ -153,11 +134,11 @@ impl<VM: VMBinding, DT: Trace<VM = VM>, PT: Trace<VM = VM>, AT: Trace<VM = VM>>
         }
     }
 
-    /// The aux trace only runs in full-heap GCs, and only for roots reported before `stage` opens.
+    /// The aux trace only runs in full-heap GCs, and only for roots reported before WorkBucketStage::Closure opens.
     #[cfg(feature = "aux_trace")]
-    fn should_aux_trace(&self, stage: WorkBucketStage) -> bool {
+    fn should_aux_trace(&self) -> bool {
         !crate::plan::is_nursery_gc(self.mmtk.get_plan())
-            && !self.mmtk.scheduler.work_buckets[stage].is_open()
+            && !self.mmtk.scheduler.work_buckets[WorkBucketStage::Closure].is_open()
     }
 }
 

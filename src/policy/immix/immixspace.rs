@@ -462,7 +462,10 @@ impl<VM: VMBinding> ImmixSpace<VM> {
         }
 
         #[cfg(feature = "ix_aux_trace")]
-        assert!(!args.unlog_traced_object);
+        {
+            assert!(!args.unlog_traced_object);
+            assert!(!cfg!(feature = "vo_bit"));
+        }
 
         // Make sure we override the space args if we force non moving Immix
         if cfg!(feature = "immix_non_moving") && !space_args.never_move_objects {
@@ -535,58 +538,6 @@ impl<VM: VMBinding> ImmixSpace<VM> {
             is_end_of_satb_or_full_gc: false,
             rc: RefCountHelper::NEW,
         }
-    }
-
-    #[cfg(feature = "aux_trace")]
-    pub fn trace_aux(
-        &self,
-        queue: &mut impl ObjectQueue,
-        object: ObjectReference,
-    ) -> ObjectReference {
-        if ImmixSpace::<VM>::aux_mark(object) {
-            if !super::BLOCK_ONLY {
-                if !super::MARK_LINE_AT_SCAN_TIME {
-                    self.aux_mark_lines(object);
-                }
-            } else {
-                Block::containing(object).set_aux_state(BlockState::Marked);
-            }
-            // Visit node
-            queue.enqueue(object);
-            self.unlog_object_if_needed(object);
-            return object;
-        }
-        object
-    }
-
-    /// Atomically mark an object.
-    #[cfg(feature = "aux_trace")]
-    fn aux_mark(object: ObjectReference) -> bool {
-        loop {
-            let old_value = VM::VMObjectModel::LOCAL_AUX_MARK_BIT_SPEC.load_atomic::<VM, u8>(
-                object,
-                None,
-                Ordering::SeqCst,
-            );
-            if old_value == 1 {
-                return false;
-            }
-
-            if VM::VMObjectModel::LOCAL_AUX_MARK_BIT_SPEC
-                .compare_exchange_metadata::<VM, u8>(
-                    object,
-                    old_value,
-                    1,
-                    None,
-                    Ordering::SeqCst,
-                    Ordering::SeqCst,
-                )
-                .is_ok()
-            {
-                break;
-            }
-        }
-        true
     }
 
     /// Flush the thread-local queues in BlockPageResource
@@ -903,6 +854,31 @@ impl<VM: VMBinding> ImmixSpace<VM> {
             block.init(copy, true, self);
             return Some(block);
         }
+    }
+
+    #[cfg(feature = "aux_trace")]
+    pub fn trace_aux(
+        &self,
+        queue: &mut impl ObjectQueue,
+        object: ObjectReference,
+    ) -> ObjectReference {
+        if self.aux_mark(object) {
+            if !super::BLOCK_ONLY {
+                if !super::MARK_LINE_AT_SCAN_TIME {
+                    self.aux_mark_lines(object);
+                }
+            } else {
+                Block::containing(object).set_aux_state(BlockState::Marked);
+            }
+            // Visit node
+            queue.enqueue(object);
+
+            // This function is only called if unlog_traced_object is false,
+            // so it's fine to call unlog_object_if_needed during the auxiliary trace.
+            self.unlog_object_if_needed(object);
+            return object;
+        }
+        object
     }
 
     pub fn trace_object_without_moving_rc(
@@ -1242,6 +1218,36 @@ impl<VM: VMBinding> ImmixSpace<VM> {
         true
     }
 
+    /// Atomically mark an object.
+    #[cfg(feature = "aux_trace")]
+    fn aux_mark(&self, object: ObjectReference) -> bool {
+        loop {
+            let old_value = VM::VMObjectModel::LOCAL_AUX_MARK_BIT_SPEC.load_atomic::<VM, u8>(
+                object,
+                None,
+                Ordering::SeqCst,
+            );
+            if old_value == self.mark_state {
+                return false;
+            }
+
+            if VM::VMObjectModel::LOCAL_AUX_MARK_BIT_SPEC
+                .compare_exchange_metadata::<VM, u8>(
+                    object,
+                    old_value,
+                    self.mark_state,
+                    None,
+                    Ordering::SeqCst,
+                    Ordering::SeqCst,
+                )
+                .is_ok()
+            {
+                break;
+            }
+        }
+        true
+    }
+
     /// Atomically unmark an object.  Return true if it changed the mark bit from 1 to 0.
     pub fn unmark(&self, object: ObjectReference) -> bool {
         let result = VM::VMObjectModel::LOCAL_MARK_BIT_SPEC.fetch_update_metadata::<VM, u8, _>(
@@ -1541,6 +1547,8 @@ impl<VM: VMBinding> GCWork<VM> for PrepareBlockState<VM> {
             block.set_as_defrag_source(is_defrag_source);
             // Clear block mark data.
             block.set_state(BlockState::Unmarked);
+            #[cfg(feature = "aux_trace")]
+            block.set_aux_state(BlockState::Unmarked);
             debug_assert!(!block.get_state().is_reusable());
             debug_assert_ne!(block.get_state(), BlockState::Marked);
         }

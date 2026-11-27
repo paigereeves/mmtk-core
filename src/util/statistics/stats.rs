@@ -277,12 +277,12 @@ impl Stats {
                 ctr.start();
             }
         }
-        #[cfg(feature = "perf_fullex")]
+        #[cfg(feature = "perf_full_execution")]
         perf_ctrl_enable();
     }
 
     pub fn stop_all<VM: VMBinding>(&self, mmtk: &'static MMTK<VM>) {
-        #[cfg(feature = "perf_fullex")]
+        #[cfg(feature = "perf_full_execution")]
         perf_ctrl_disable();
         self.stop_all_counters();
         self.print_stats(mmtk);
@@ -305,13 +305,13 @@ impl Stats {
     }
 
     pub fn perf_ctrl_enable(&self) {
-        if self.get_gathering_stats() || cfg!(feature = "always_perf") {
+        if self.get_gathering_stats() || cfg!(feature = "perf_all_iterations") {
             perf_ctrl_send_command("enable\n");
         }
     }
 
     pub fn perf_ctrl_disable(&self) {
-        if self.get_gathering_stats() || cfg!(feature = "always_perf") {
+        if self.get_gathering_stats() || cfg!(feature = "perf_all_iterations") {
             perf_ctrl_send_command("disable\n");
         }
     }

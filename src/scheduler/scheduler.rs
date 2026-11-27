@@ -8,11 +8,13 @@ use super::worker_goals::{WorkerGoal, WorkerGoals};
 use super::worker_monitor::{LastParkedResult, WorkerMonitor};
 use super::*;
 use crate::mmtk::MMTK;
-use crate::plan::Pause;
 #[cfg(feature = "aux_trace")]
 use crate::plan::tracing::gc_work::closure::AfterAuxClosure;
-use crate::plan::tracing::gc_work::closure::{AfterPrepare, AfterVMRefClosure};
-use crate::plan::tracing::gc_work::weakref::{VMForwardWeakRefs, VMPostForwarding};
+use crate::plan::tracing::gc_work::closure::AfterPrepare;
+use crate::plan::tracing::gc_work::weakref::{
+    VMForwardWeakRefs, VMPostForwarding, VMProcessWeakRefs,
+};
+use crate::plan::Pause;
 use crate::util::opaque_pointer::*;
 use crate::util::options::AffinityKind;
 use crate::util::options::PlanSelector;
@@ -213,9 +215,7 @@ impl<VM: VMBinding> GCWorkScheduler<VM> {
             };
             self.work_buckets[WorkBucketStage::SoftRefClosure]
                 .add(SoftRefProcessing::<C::DefaultTrace>::new());
-
             self.work_buckets[WorkBucketStage::WeakRefClosure].add(WeakRefProcessing::<VM>::new());
-
             self.work_buckets[WorkBucketStage::PhantomRefClosure]
                 .add(PhantomRefProcessing::<VM>::new());
 
@@ -235,8 +235,6 @@ impl<VM: VMBinding> GCWorkScheduler<VM> {
             // finalization
             self.work_buckets[WorkBucketStage::FinalRefClosure]
                 .add(Finalization::<C::DefaultTrace>::new());
-            // self.work_buckets[WorkBucketStage::AuxiliaryFinalRefClosure]
-            //     .add(Finalization::<C::AuxiliaryTrace>::new(WorkBucketStage::AuxiliaryFinalRefClosure));
             // forward refs
             if plan.constraints().needs_forward_after_liveness {
                 self.work_buckets[WorkBucketStage::FinalizableForwarding]
@@ -266,7 +264,7 @@ impl<VM: VMBinding> GCWorkScheduler<VM> {
         // because there are no other packets in the bucket.  We set it as sentinel for
         // consistency.
         self.work_buckets[WorkBucketStage::VMRefClosure]
-            .set_sentinel(Box::new(AfterVMRefClosure::<C::DefaultTrace>::new()));
+            .set_sentinel(Box::new(VMProcessWeakRefs::<C::DefaultTrace>::new()));
 
         if plan.constraints().needs_forward_after_liveness {
             // VM-specific weak ref forwarding

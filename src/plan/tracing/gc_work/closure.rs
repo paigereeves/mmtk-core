@@ -13,41 +13,6 @@ use crate::{
     MMTK,
 };
 
-pub struct AfterVMRefClosure<T: Trace> {
-    phantom_data: PhantomData<T>,
-}
-
-impl<T: Trace> GCWork<T::VM> for AfterVMRefClosure<T> {
-    fn do_work(&mut self, worker: &mut GCWorker<T::VM>, mmtk: &'static MMTK<T::VM>) {
-        let stage = WorkBucketStage::VMRefClosure;
-
-        let need_to_repeat = {
-            let tracer_factory = DefaultObjectTracerContext::<T>::new(stage);
-            <T::VM as VMBinding>::VMScanning::process_weak_refs(worker, tracer_factory)
-        };
-
-        if need_to_repeat {
-            // Schedule Self as the new sentinel so we'll call `process_weak_refs` again after the
-            // current transitive closure.
-            let new_self = Box::new(Self::new());
-
-            worker.scheduler().work_buckets[stage].set_sentinel(new_self);
-            return;
-        }
-
-        #[cfg(feature = "perf_closure")]
-        mmtk.stats.perf_ctrl_disable();
-    }
-}
-
-impl<T: Trace> AfterVMRefClosure<T> {
-    pub fn new() -> Self {
-        Self {
-            phantom_data: PhantomData,
-        }
-    }
-}
-
 pub struct AfterPrepare {}
 
 impl<VM: VMBinding> GCWork<VM> for AfterPrepare {
@@ -60,6 +25,9 @@ impl<VM: VMBinding> GCWork<VM> for AfterPrepare {
         if !crate::plan::is_nursery_gc(mmtk.get_plan()) {
             mmtk.stats.perf_ctrl_enable();
         }
+        
+        // The auxiliary trace should avoid side effects as much as possible
+        // Disallow adding new candidates during an auxiliary trace
         #[cfg(feature = "aux_trace")]
         mmtk.reference_processors.set_allow_new_candidates(false);
     }
@@ -83,7 +51,6 @@ impl<VM: VMBinding> GCWork<VM> for AfterAuxClosure {
         if !crate::plan::is_nursery_gc(mmtk.get_plan()) {
             mmtk.stats.perf_ctrl_enable();
         }
-        #[cfg(feature = "aux_trace")]
         mmtk.reference_processors.set_allow_new_candidates(true);
     }
 }
@@ -148,21 +115,17 @@ impl<T: Trace> ProcessSlots<T> {
         queue
     }
 
-    #[cfg(not(feature = "mark_queue"))]
     fn pop_slot(&mut self) -> Option<SlotOfTrace<T>> {
-        self.slots.pop()
-    }
-    #[cfg(not(feature = "mark_queue"))]
-    fn push_slot(&mut self, slot: SlotOfTrace<T>) {
-        self.slots.push(slot);
+        #[cfg(not(feature = "mark_queue"))]
+        return self.slots.pop();
+        #[cfg(feature = "mark_queue")]
+        return self.slots.pop_front();
     }
 
-    #[cfg(feature = "mark_queue")]
-    fn pop_slot(&mut self) -> Option<SlotOfTrace<T>> {
-        self.slots.pop_front()
-    }
-    #[cfg(feature = "mark_queue")]
     fn push_slot(&mut self, slot: SlotOfTrace<T>) {
+        #[cfg(not(feature = "mark_queue"))]
+        self.slots.push(slot);
+        #[cfg(feature = "mark_queue")]
         self.slots.push_back(slot);
     }
 
@@ -266,10 +229,12 @@ impl<T: Trace> GCWork<T::VM> for ProcessSlots<T> {
 /// A work packet for scanning objects and optionally do node-enqueuing tracing during a
 /// stop-the-world tracing GC and the final mark pause of a concurrent GC.
 ///
-/// It will scan each objects.  For objects that supports slot enqueuing, it will collect their
-/// slots and spawn [`ProcessSlots`] work packets to trace them.  For objects that don't
-/// support slot enqueuing, it will immediately trace their slots and spawn other
-/// [`ProcessNodes`] work packets to process their newly traced children.
+/// It will scan each object.  For objects that supports slot enqueuing, it will collect their slots
+/// and spawn [`ProcessSlots`] work packets to trace them.  For objects that don't support slot
+/// enqueuing, it will immediately trace their slots and spawn other [`ProcessNodes`] work packets
+/// to process their newly traced children.  It is the VM's responsibility to implement
+/// [`Scanning::scan_object_and_trace_edges`] to update the references to point to the new addresses
+/// in such a case.
 pub struct ProcessNodes<T: Trace> {
     objects: Vec<ObjectReference>,
     bucket: WorkBucketStage,

@@ -25,6 +25,8 @@ use crate::util::slot_logger::SlotLogger;
 use crate::util::statistics::stats::Stats;
 #[cfg(feature = "vm_space")]
 use crate::vm::object_model::ObjectModel;
+#[cfg(feature = "aux_trace")]
+use crate::vm::object_model::ObjectModel;
 use crate::vm::ReferenceGlue;
 use crate::vm::VMBinding;
 use std::cell::UnsafeCell;
@@ -144,7 +146,12 @@ impl<VM: VMBinding> MMTK<VM> {
         // Verify the Mmapper can handle the required address space size.
         vm_layout().validate_address_space();
 
-        assert!(!cfg!(feature = "vm_space"));
+        assert!(!cfg!(all(feature = "vm_space", feature = "aux_trace"))); // don't work together
+
+        #[cfg(feature = "aux_trace")]
+        assert!(VM::VMObjectModel::LOCAL_AUX_MARK_BIT_SPEC
+            .as_spec()
+            .is_on_side());
 
         // Initialize SFT first in case we need to use this in the constructor.
         // The first call will initialize SFT map. Other calls will be blocked until SFT map is initialized.

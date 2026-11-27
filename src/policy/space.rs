@@ -762,18 +762,10 @@ impl<VM: VMBinding> CommonSpace<VM> {
         queue: &mut impl ObjectQueue,
         object: ObjectReference,
     ) -> ObjectReference {
-        if cfg!(feature = "load_opt_aux_trace") {
-            if CommonSpace::<VM>::aux_mark_opt(object) {
-                // Visit node
-                queue.enqueue(object);
-                return object;
-            }
-        } else {
-            if CommonSpace::<VM>::aux_mark(object) {
-                // Visit node
-                queue.enqueue(object);
-                return object;
-            }
+        if CommonSpace::<VM>::aux_mark(object) {
+            // Visit node
+            queue.enqueue(object);
+            return object;
         }
         object
     }
@@ -782,45 +774,6 @@ impl<VM: VMBinding> CommonSpace<VM> {
     #[cfg(feature = "aux_trace")]
     fn aux_mark(object: ObjectReference) -> bool {
         loop {
-            let old_value = VM::VMObjectModel::LOCAL_AUX_MARK_BIT_SPEC.load_atomic::<VM, u8>(
-                object,
-                None,
-                Ordering::SeqCst,
-            );
-            if old_value == 1 {
-                return false;
-            }
-
-            if VM::VMObjectModel::LOCAL_AUX_MARK_BIT_SPEC
-                .compare_exchange_metadata::<VM, u8>(
-                    object,
-                    old_value,
-                    1,
-                    None,
-                    Ordering::SeqCst,
-                    Ordering::SeqCst,
-                )
-                .is_ok()
-            {
-                break;
-            }
-        }
-        true
-    }
-
-    /// Atomically mark an object.
-    #[cfg(feature = "aux_trace")]
-    fn aux_mark_opt(object: ObjectReference) -> bool {
-        loop {
-            let old_value = VM::VMObjectModel::LOCAL_AUX_MARK_BIT_SPEC.load_atomic::<VM, u8>(
-                object,
-                None,
-                Ordering::Relaxed,
-            );
-            if old_value == 1 {
-                return false;
-            }
-
             let old_value = VM::VMObjectModel::LOCAL_AUX_MARK_BIT_SPEC.load_atomic::<VM, u8>(
                 object,
                 None,

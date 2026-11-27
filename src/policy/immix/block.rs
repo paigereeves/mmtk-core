@@ -465,6 +465,7 @@ impl Block {
                     // otherwise, the line mark state of the last GC will stick around
                     if line_mark_state > Line::MAX_MARK_STATE - 2 {
                         line.mark(0);
+                        line.aux_mark(0)
                     }
                     #[cfg(feature = "immix_zero_on_release")]
                     crate::util::memory::zero(line.start(), Line::BYTES);
@@ -476,6 +477,12 @@ impl Block {
                     }
 
                     prev_line_is_marked = false;
+                }
+                #[cfg(feature = "aux_trace")]
+                if !line.is_aux_marked(line_mark_state) {
+                    if line_mark_state > Line::MAX_MARK_STATE - 2 {
+                        line.aux_mark(0)
+                    }
                 }
             }
 

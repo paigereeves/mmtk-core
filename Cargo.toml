@@ -106,23 +106,37 @@ name = "main"
 harness = false
 
 [features]
-default = ["builtin_env_logger", "log/release_max_level_off", "edge_enqueueing", "perf_aux_closure", "aux_trace", "always_perf"]
+default = ["builtin_env_logger", "log/release_max_level_off", "edge_enqueueing", "perf_aux_closure", "aux_trace", "perf_all_iterations"]
 
-perf_closure = []
-perf_aux_closure = ["aux_trace"]
-perf_gc = []
-perf_fullex = []
+# Edge enqueuing only
+edge_enqueueing = []
 
-always_perf = [] # if enabled, send perf signals regardless of in warmup or not
-load_balance_slot_stacks = []
-
+# Use a queue rather than a stack as the marking data structure
 mark_queue = []
 
-# disrupt_cache = []
+# Do an auxiliary trace before each real trace
 aux_trace = []
+
+# Instead of a generic trace, do an Immix-style trace with auxiliary line marks
 ix_aux_trace = ["aux_trace"]
+
+# Instead of a generic trace, do an OVC-style trace with auxiliary forwarding bits
 ovc_aux_trace = ["aux_trace"]
-load_opt_aux_trace = ["aux_trace"]
+
+# Enable perf during the auxiliary trace
+perf_aux_closure = ["aux_trace"]
+
+# Enable perf during the real (non-auxiliary) trace
+perf_closure = []
+
+# Enable perf for the full GC time
+perf_gc = []
+
+# Turn perf on for the full final iteration, including both GC time and mutator time
+perf_full_execution = []
+
+# Enable perf for all iterations, not just the final iteration
+perf_all_iterations = []
 
 # Built-in env_logger.  This feature is enabled by default.
 # The user can disable this default feature to remove `env_logger` from the dependencies.
@@ -172,9 +186,6 @@ code_space = []
 # By default, we only allow execution permission for code spaces. With this feature, all the spaces have execution permission.
 # Use with care.
 exec_permission_on_all_spaces = []
-
-# Edge enqueuing only
-edge_enqueueing = []
 
 # Global valid object (VO) bit metadata.
 # The VO bit is set when an object is allocated, and cleared when the GC determines it is dead.

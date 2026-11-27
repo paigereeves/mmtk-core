@@ -7,8 +7,10 @@ use crate::plan::markcompact::ovc::mutator::ALLOCATOR_MAPPING;
 use crate::plan::plan_constraints::MAX_NON_LOS_ALLOC_BYTES_COPYING_PLAN;
 #[cfg(feature = "aux_trace")]
 use crate::plan::tracing::gc_work::closure::AfterAuxClosure;
-use crate::plan::tracing::gc_work::closure::{AfterPrepare, AfterVMRefClosure};
-use crate::plan::tracing::gc_work::weakref::{VMForwardWeakRefs, VMPostForwarding};
+use crate::plan::tracing::gc_work::closure::AfterPrepare;
+use crate::plan::tracing::gc_work::weakref::{
+    VMForwardWeakRefs, VMPostForwarding, VMProcessWeakRefs,
+};
 use crate::plan::{AllocationSemantics, Plan, PlanConstraints};
 use crate::policy::ovc::OVCSpace;
 use crate::policy::space::Space;
@@ -151,7 +153,7 @@ impl<VM: VMBinding> Plan for OVC<VM> {
 
         // VM-specific weak ref processing
         scheduler.work_buckets[WorkBucketStage::VMRefClosure]
-            .set_sentinel(Box::new(AfterVMRefClosure::<MarkingTrace<VM>>::new()));
+            .set_sentinel(Box::new(VMProcessWeakRefs::<MarkingTrace<VM>>::new()));
 
         // VM-specific weak ref forwarding
         scheduler.work_buckets[WorkBucketStage::VMRefForwarding]

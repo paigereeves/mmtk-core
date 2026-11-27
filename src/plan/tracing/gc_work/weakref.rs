@@ -43,7 +43,11 @@ impl<T: Trace> GCWork<T::VM> for VMProcessWeakRefs<T> {
             let new_self = Box::new(Self::new());
 
             worker.scheduler().work_buckets[stage].set_sentinel(new_self);
+            return;
         }
+
+        #[cfg(feature = "perf_closure")]
+        _mmtk.stats.perf_ctrl_disable();
     }
 }
 

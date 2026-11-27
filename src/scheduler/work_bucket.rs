@@ -416,10 +416,6 @@ pub enum WorkBucketStage {
     /// this stage.
     Prepare,
     #[cfg(feature = "aux_trace")]
-    AuxiliaryTPinningClosure,
-    #[cfg(feature = "aux_trace")]
-    AuxiliaryPinningRootsTrace,
-    #[cfg(feature = "aux_trace")]
     AuxiliaryClosure,
     /// Clear the VO bit metadata.  Mainly used by ImmixSpace.
     #[cfg(feature = "vo_bit")]

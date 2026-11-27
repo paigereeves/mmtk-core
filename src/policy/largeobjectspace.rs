@@ -446,13 +446,14 @@ impl<VM: VMBinding> LargeObjectSpace<VM> {
         let specs = if rc_enabled {
             vec![
                 *VM::VMObjectModel::LOCAL_LOS_MARK_NURSERY_SPEC,
+                MetadataSpec::OnSide(LOS_PAGE_REUSE_COUNT),
                 #[cfg(feature = "aux_trace")]
                 *VM::VMObjectModel::LOCAL_AUX_MARK_BIT_SPEC,
-                MetadataSpec::OnSide(LOS_PAGE_REUSE_COUNT),
             ]
         } else {
             vec![
                 *VM::VMObjectModel::LOCAL_LOS_MARK_NURSERY_SPEC,
+                #[cfg(feature = "aux_trace")]
                 *VM::VMObjectModel::LOCAL_AUX_MARK_BIT_SPEC,
             ]
         };
@@ -525,7 +526,9 @@ impl<VM: VMBinding> LargeObjectSpace<VM> {
         self.treadmill.flip(full_heap);
         self.in_nursery_gc = !full_heap;
         #[cfg(feature = "aux_trace")]
-        self.clear_aux_mark_bits();
+        if full_heap {
+            self.clear_aux_mark_bits();
+        }
     }
 
     /// Clear the aux mark bit of every object.  Unlike the LOS mark bit, the aux mark bit does not
