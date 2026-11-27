@@ -23,11 +23,11 @@ use crate::vm::VMBinding;
 use crate::Plan;
 use crate::MMTK;
 
-use crate::util::ObjectReference;
 use atomic::Ordering;
-use mmtk_macros::{HasSpaces, PlanTraceObject};
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
+
+use mmtk_macros::{HasSpaces, PlanTraceObject};
 
 use super::gc_work::StickyImmixMatureGCWorkContext;
 use super::gc_work::StickyImmixNurseryGCWorkContext;

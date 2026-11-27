@@ -165,13 +165,6 @@ impl<VM: VMBinding> crate::policy::gc_work::PolicyTraceObject<VM> for ImmortalSp
     fn may_move_objects<const KIND: crate::policy::gc_work::TraceKind>() -> bool {
         false
     }
-    fn obj_is_marked(&self, obj: ObjectReference) -> bool {
-        self.mark_state.is_marked::<VM>(obj)
-    }
-    #[cfg(feature = "aux_trace")]
-    fn obj_is_aux_marked(&self, obj: ObjectReference) -> bool {
-        CommonSpace::<VM>::obj_is_aux_marked(obj)
-    }
 }
 
 impl<VM: VMBinding> ImmortalSpace<VM> {

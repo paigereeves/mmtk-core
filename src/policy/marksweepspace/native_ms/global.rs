@@ -289,15 +289,6 @@ impl<VM: VMBinding> crate::policy::gc_work::PolicyTraceObject<VM> for MarkSweepS
     fn may_move_objects<const KIND: crate::policy::gc_work::TraceKind>() -> bool {
         false
     }
-
-    fn obj_is_marked(&self, obj: ObjectReference) -> bool {
-        CommonSpace::<VM>::obj_is_marked(obj)
-    }
-
-    #[cfg(feature = "aux_trace")]
-    fn obj_is_aux_marked(&self, obj: ObjectReference) -> bool {
-        CommonSpace::<VM>::obj_is_aux_marked(obj)
-    }
 }
 
 // We cannot allocate objects that are larger than the max bin size.

@@ -106,9 +106,12 @@ name = "main"
 harness = false
 
 [features]
-default = ["builtin_env_logger", "log/release_max_level_off", "edge_enqueueing", "histogram_aux", "aux_trace"]
+default = ["builtin_env_logger", "log/release_max_level_off", "edge_enqueueing", "histogram_real", "aux_trace"]
 
+# Record and print a histogram of slot-object distances over the auxiliary trace
 histogram_aux = ["aux_trace"]
+
+# Record and print a histogram of slot-object distances over the real (not auxiliary) trace
 histogram_real = []
 
 # Edge enqueuing only

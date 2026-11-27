@@ -34,7 +34,6 @@ use std::collections::HashMap;
 use std::default::Default;
 use std::fmt::Write as _;
 use std::fs;
-use std::io::Write as _;
 #[cfg(feature = "sanity")]
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::AtomicUsize;
@@ -120,10 +119,6 @@ impl Default for MMTKBuilder {
 
 pub const NUM_BUCKETS: usize = 71;
 pub const NULL_BUCKET: usize = 70;
-/// Write the dist hist to `DIST_HIST_PATH` if true, otherwise to stdout.
-const PRINT_DIST_HIST_TO_FILE: bool = false;
-const DIST_HIST_DIR: &str = "output";
-const DIST_HIST_PATH: &str = "output/refdist.txt";
 /// An MMTk instance. MMTk allows multiple instances to run independently, and each instance gives users a separate heap.
 /// *Note that multi-instances is not fully supported yet*
 pub struct MMTK<VM: VMBinding> {
@@ -247,12 +242,6 @@ impl<VM: VMBinding> MMTK<VM> {
         // Then intiialize SFT because it may use side metadata
         plan.initialize_sft();
 
-        // Create or clear the dist hist output file.
-        if PRINT_DIST_HIST_TO_FILE {
-            fs::create_dir_all(DIST_HIST_DIR).expect("failed to create dist hist output directory");
-            fs::File::create(DIST_HIST_PATH).expect("failed to create dist hist file");
-        }
-
         MMTK {
             options,
             state,
@@ -309,17 +298,7 @@ impl<VM: VMBinding> MMTK<VM> {
             all_slots_histogram[NULL_BUCKET]
         )
         .unwrap();
-
-        if PRINT_DIST_HIST_TO_FILE {
-            fs::OpenOptions::new()
-                .append(true)
-                .create(true)
-                .open(DIST_HIST_PATH)
-                .and_then(|mut file| file.write_all(out.as_bytes()))
-                .expect("failed to write dist hist file");
-        } else {
-            print!("{out}");
-        }
+        print!("{out}");
     }
 
     pub fn clear_histograms(&self) {

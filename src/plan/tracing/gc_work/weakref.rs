@@ -47,11 +47,11 @@ impl<T: Trace> GCWork<T::VM> for VMProcessWeakRefs<T> {
         }
 
         #[cfg(feature = "histogram_real")]
-        if !mmtk.get_plan().is_nursery_gc() {
-            mmtk.print_histograms();
+        if !crate::plan::is_nursery_gc(_mmtk.get_plan()) {
+            _mmtk.print_histograms();
         }
         #[cfg(feature = "perf_closure")]
-        mmtk.stats.perf_ctrl_disable();
+        _mmtk.stats.perf_ctrl_disable();
     }
 }
 

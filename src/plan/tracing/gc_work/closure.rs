@@ -57,12 +57,10 @@ impl<VM: VMBinding> GCWork<VM> for AfterAuxClosure {
         mmtk.clear_histograms();
         #[cfg(feature = "perf_aux_closure")]
         mmtk.stats.perf_ctrl_disable();
-
         #[cfg(feature = "perf_closure")]
         if !crate::plan::is_nursery_gc(mmtk.get_plan()) {
             mmtk.stats.perf_ctrl_enable();
         }
-
         mmtk.reference_processors.set_allow_new_candidates(true);
     }
 }
@@ -149,34 +147,24 @@ impl<T: Trace> ProcessSlots<T> {
     ) {
         let mut dist_hist = dist_hist.lock().unwrap();
         if let Some(obj) = obj {
-            debug!("slot_addr: {}", slot.to_address());
-            debug!("obj_addr: {}", obj);
             let obj_addr = obj.to_object_start::<<T as Trace>::VM>().as_usize() as i128;
             let slot_addr = slot.to_address().as_usize() as i128;
-            assert!(obj_addr != slot_addr);
+            debug_assert!(obj_addr != slot_addr);
 
             if obj_addr > slot_addr {
                 // slot points forward
                 let dist = obj_addr - slot_addr;
-                debug!("dist: {}", dist);
                 let mut log = dist.ilog2();
-                debug!("log: {}", log);
                 if log > 34 {
-                    debug!("capping log to 34");
                     log = 34;
                 }
-                debug!("bucket: {}", log as usize + 35);
                 dist_hist[log as usize + 35] += 1;
             } else {
                 let dist = slot_addr - obj_addr;
-                debug!("dist: {}", dist);
                 let mut log = dist.ilog2();
-                debug!("log: {}", log);
                 if log > 34 {
-                    debug!("capping log to 34");
                     log = 34;
                 }
-                debug!("bucket: {}", 34 - log as usize);
                 dist_hist[34 - log as usize] += 1;
             }
         } else {
@@ -198,14 +186,6 @@ impl<T: Trace> ProcessSlots<T> {
             #[cfg(any(feature = "histogram_aux", feature = "histogram_real"))]
             self.record_ref_dist(slot, obj, all_slots_histogram);
             if let Some(object) = obj {
-                #[cfg(feature = "histogram_aux")]
-                if !trace.obj_is_aux_marked(object) {
-                    self.record_ref_dist(slot, obj, unmarked_slots_histogram);
-                }
-                #[cfg(feature = "histogram_real")]
-                if !trace.obj_is_marked(object) {
-                    self.record_ref_dist(slot, obj, unmarked_slots_histogram);
-                }
                 let new_object = trace.trace_object(worker, object, &mut |enqueued_object| {
                     debug_assert!(
                         <T::VM as VMBinding>::VMScanning::support_slot_enqueuing(
@@ -214,6 +194,8 @@ impl<T: Trace> ProcessSlots<T> {
                         ),
                         "Object {enqueued_object} does not support slot enqueuing."
                     );
+                    #[cfg(any(feature = "histogram_aux", feature = "histogram_real"))]
+                    self.record_ref_dist(slot, obj, unmarked_slots_histogram);
                     let mut closure = |slot: SlotOfTrace<T>| {
                         self.push_slot(slot);
                         self.pushes += 1;
