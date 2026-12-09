@@ -465,6 +465,7 @@ impl Block {
                     // otherwise, the line mark state of the last GC will stick around
                     if line_mark_state > Line::MAX_MARK_STATE - 2 {
                         line.mark(0);
+                        #[cfg(feature = "aux_trace")]
                         line.aux_mark(0)
                     }
                     #[cfg(feature = "immix_zero_on_release")]
